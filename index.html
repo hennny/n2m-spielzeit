@@ -1,0 +1,2088 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Spielzeit-Rechner">
+  <title>Spielzeit-Rechner</title>
+
+  <style>
+    /* ================= DESIGN TOKENS & RESET ================= */
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --indigo: #4f46e5;
+      --indigo-dark: #4338ca;
+      --indigo-soft: #eef2ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --sky: #0284c7;
+      --sky-soft: #f0f9ff;
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-xl: 24px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.14);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ================= LAYOUT & UTILITIES ================= */
+    .container {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stack-sm { display: flex; flex-direction: column; gap: 10px; }
+    .stack-md { display: flex; flex-direction: column; gap: 16px; }
+    .stack-lg { display: flex; flex-direction: column; gap: 22px; }
+
+    .row { display: flex; align-items: center; gap: 10px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .row-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+    /* ================= BUTTONS & INPUTS ================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-primary { background: var(--indigo); color: #fff; }
+    .btn-primary:hover { background: var(--indigo-dark); }
+
+    .btn-secondary { background: var(--surface-soft); color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover { background: #e2e8f0; }
+
+    .btn-emerald { background: var(--emerald-soft); color: var(--emerald); border-color: #a7f3d0; }
+    .btn-emerald:hover { background: #d1fae5; }
+
+    .btn-danger { background: var(--rose); color: #fff; }
+    .btn-danger:hover { background: #be123c; }
+
+    .btn-icon {
+      padding: 9px;
+      border-radius: var(--radius-md);
+      background: var(--surface-soft);
+      color: #334155;
+      border: 1px solid var(--border);
+    }
+    .btn-icon:hover { background: #e2e8f0; }
+
+    .btn-full { width: 100%; }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+
+    .input, .select {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .input:focus, .select:focus {
+      background: #fff;
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    /* ================= LOGIN SCREEN ================= */
+    #loginScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #f1f5f9 0%, #eef2ff 50%, #f8fafc 100%);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 28px 24px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .logo-badge {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      background: var(--indigo);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+      box-shadow: 0 8px 16px rgba(79, 70, 229, 0.25);
+    }
+
+    .logo-badge-sm {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--indigo);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .alert-box {
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .alert-info {
+      background: var(--sky-soft);
+      border: 1px solid #bae6fd;
+      color: #075985;
+    }
+    .alert-error {
+      background: var(--rose-soft);
+      border: 1px solid #fecdd3;
+      color: #be123c;
+      font-weight: 600;
+    }
+
+    /* ================= HEADER ================= */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 0 8px;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .mode-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 3px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .pill-admin { background: var(--emerald-soft); color: var(--emerald); }
+    .pill-viewer { background: var(--surface-soft); color: #475569; }
+    .pill-local { background: var(--sky-soft); color: var(--sky); }
+    .pill-server { background: var(--indigo-soft); color: var(--indigo); }
+
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      padding-bottom: 10px;
+    }
+
+    .nav-tab {
+      flex: 1;
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--surface-soft);
+      color: #475569;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .nav-tab.active {
+      background: var(--indigo);
+      color: #fff;
+      box-shadow: var(--shadow-sm);
+    }
+    .nav-count {
+      background: rgba(255, 255, 255, 0.25);
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .nav-tab:not(.active) .nav-count {
+      background: #fff;
+      color: #334155;
+    }
+
+    @media (min-width: 640px) {
+      .nav-tab { flex: 0 0 auto; }
+    }
+
+    /* ================= HERO CARD ================= */
+    .hero-card {
+      background: linear-gradient(135deg, #4f46e5 0%, #4338ca 55%, #6d28d9 100%);
+      color: #fff;
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      box-shadow: 0 12px 28px rgba(79, 70, 229, 0.28);
+    }
+
+    .hero-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    @media (min-width: 640px) {
+      .hero-grid {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .hero-minutes {
+      font-size: 56px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .hero-breakdown {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      min-width: 230px;
+      font-size: 13px;
+    }
+
+    .hero-breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 6px;
+    }
+    .hero-breakdown-row:last-child { margin-bottom: 0; }
+
+    .hero-active-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    @media (min-width: 640px) {
+      .hero-active-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .hero-active-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+
+    /* ================= SVG CHART ================= */
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+    }
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+    .chart-bar {
+      cursor: pointer;
+      transition: opacity 0.12s ease;
+    }
+    .chart-bar:hover { opacity: 0.8; }
+
+    .chart-tooltip {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 5px;
+    }
+
+    /* ================= FORMS & POINTS AGENDA ================= */
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 640px) {
+      .form-grid-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .points-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (min-width: 720px) {
+      .points-layout { grid-template-columns: 4fr 8fr; }
+    }
+
+    .agenda-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+    }
+
+    .agenda-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    @media (min-width: 540px) {
+      .agenda-grid { grid-template-columns: repeat(8, 1fr); }
+    }
+
+    .agenda-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 4px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .agenda-btn:hover { border-color: var(--indigo); background: var(--indigo-soft); }
+    .agenda-btn.neutral { background: var(--amber-soft); border-color: #fcd34d; color: #92400e; }
+    .agenda-btn.selected { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+    .agenda-btn strong { font-size: 12px; line-height: 1.1; }
+    .agenda-btn span { font-size: 10px; opacity: 0.85; margin-top: 2px; }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      gap: 4px;
+    }
+    .segmented-btn {
+      border: none;
+      background: transparent;
+      color: #475569;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .segmented-btn.active {
+      background: #fff;
+      color: var(--indigo);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .preview-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      border-radius: var(--radius-lg);
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+    }
+    .preview-banner.pos { background: var(--emerald-soft); border-color: #a7f3d0; color: #065f46; }
+    .preview-banner.neg { background: var(--rose-soft); border-color: #fecdd3; color: #9f1239; }
+
+    .preview-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      flex-shrink: 0;
+      background: rgba(15, 23, 42, 0.08);
+    }
+
+    .quick-chip {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: #334155;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .quick-chip.pos { background: var(--emerald-soft); color: var(--emerald); border-color: #a7f3d0; }
+    .quick-chip.neg { background: var(--rose-soft); color: var(--rose); border-color: #fecdd3; }
+
+    /* ================= HISTORY TABLE ================= */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    th {
+      background: var(--bg);
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 13px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #f8fafc; }
+
+    .status-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .status-active { background: var(--emerald-soft); color: var(--emerald); }
+    .status-planned { background: var(--amber-soft); color: var(--amber); }
+    .status-expired { background: var(--surface-soft); color: var(--text-muted); }
+
+    /* ================= MODALS & TOAST ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translate(-50%, 16px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 60;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.success { background: var(--emerald); }
+    .toast.error { background: var(--rose); }
+  </style>
+</head>
+<body>
+
+  <!-- ================= LOGIN-BILDSCHIRM ================= -->
+  <div id="loginScreen">
+    <div class="login-card stack-md">
+      <div style="text-align:center;">
+        <div class="logo-badge">
+          <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/>
+          </svg>
+        </div>
+        <h1 style="margin:0; font-size:24px; font-weight:800;">Spielzeit-Rechner</h1>
+        <p style="margin:6px 0 0; font-size:14px; color:var(--text-muted);">Bitte Passwort eingeben, um fortzufahren.</p>
+      </div>
+
+      <div id="demoModeBanner" class="alert-box alert-info hidden">
+        <strong>Lokaler Modus aktiv</strong> · Passwörter: <strong>gast</strong> (Lesen) oder <strong>admin</strong> (Vollzugriff)
+      </div>
+
+      <form id="loginForm" onsubmit="return false;" class="stack-md">
+        <div>
+          <label for="loginPassword" class="field-label">Passwort</label>
+          <input type="password" id="loginPassword" class="input" autocomplete="current-password" placeholder="Zugangs- oder Admin-Passwort" required>
+        </div>
+
+        <label class="row" style="cursor:pointer; user-select:none; font-size:13px; color:#475569;">
+          <input type="checkbox" id="rememberMeCheckbox" checked style="width:16px; height:16px; accent-color:var(--indigo);">
+          <span>Auf diesem Gerät angemeldet bleiben</span>
+        </label>
+
+        <div id="loginErrorBox" class="alert-box alert-error hidden"></div>
+
+        <div id="fallbackLocalBox" class="hidden">
+          <button type="button" id="switchLocalModeBtn" class="btn btn-secondary btn-full">
+            Stattdessen im Lokalen Modus testen
+          </button>
+        </div>
+
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-full">
+          <span id="loginSubmitText">Anmelden</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= HAUPT-APP ================= -->
+  <div id="appShell" class="hidden">
+    <header class="app-header">
+      <div class="container">
+        <div class="header-top">
+          <div class="row" style="min-width:0;">
+            <div class="logo-badge-sm">
+              <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/>
+              </svg>
+            </div>
+            <div style="min-width:0;">
+              <h1 class="app-title">Spielzeit-Rechner</h1>
+              <div class="mode-pills">
+                <span id="roleBadge" class="pill pill-viewer">Lesemodus</span>
+                <span id="sourceBadge" class="pill pill-local">Lokal</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="row" style="gap:6px; flex-shrink:0;">
+            <button type="button" id="settingsBtn" class="btn btn-icon hidden" title="Admin-Einstellungen" aria-label="Admin-Einstellungen">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+            </button>
+
+            <button type="button" id="roleToggleBtn" class="btn btn-secondary" style="padding:8px 12px; font-size:13px;">
+              Admin freischalten
+            </button>
+
+            <button type="button" id="logoutBtn" class="btn btn-icon" title="Abmelden" aria-label="Abmelden">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <nav class="nav-tabs">
+          <button type="button" id="tabDashboardBtn" class="nav-tab active">Dashboard</button>
+          <button type="button" id="tabHistoryBtn" class="nav-tab">
+            <span>Noten &amp; Boni</span>
+            <span id="historyCountBadge" class="nav-count">0</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container" style="padding-top:20px; padding-bottom:44px;">
+
+      <!-- ========== ANSICHT 1: DASHBOARD ========== -->
+      <section id="dashboardView" class="stack-lg">
+
+        <!-- Hero-Karte -->
+        <div class="hero-card">
+          <div class="hero-grid">
+            <div>
+              <div id="todayDateLabel" style="font-size:14px; opacity:0.88; font-weight:500;"></div>
+              <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em; opacity:0.75; font-weight:700; margin-top:6px;">
+                Heutige Spielzeit
+              </div>
+              <div class="row" style="align-items:baseline; margin-top:4px;">
+                <span id="todayMinutesValue" class="hero-minutes">--</span>
+                <span style="font-size:20px; font-weight:600; opacity:0.9;">Minuten</span>
+              </div>
+            </div>
+
+            <div class="hero-breakdown">
+              <div class="hero-breakdown-row">
+                <span style="opacity:0.85;">Basiszeit (<span id="todayDayType">Mo–Fr</span>):</span>
+                <strong id="todayBaseMinutes">30 Min.</strong>
+              </div>
+              <div class="hero-breakdown-row">
+                <span style="opacity:0.85;">Aktive Änderungen:</span>
+                <strong id="todayDeltaMinutes">±0 Min.</strong>
+              </div>
+              <div id="todayCapNotice" class="hidden" style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.22); color:#fde68a; font-size:12px; font-weight:600;"></div>
+            </div>
+          </div>
+
+          <div id="activeEntriesWrap" class="hidden" style="margin-top:18px; padding-top:16px; border-top:1px solid rgba(255,255,255,0.2);">
+            <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em; opacity:0.8; font-weight:700;">
+              Heute aktive Noten &amp; Boni
+            </div>
+            <div id="activeEntriesList" class="hero-active-grid"></div>
+          </div>
+        </div>
+
+        <!-- 8-Wochen-SVG-Graph -->
+        <div class="card stack-md">
+          <div class="row-between" style="flex-wrap:wrap;">
+            <div>
+              <h2 style="margin:0; font-size:17px; font-weight:800;">Spielzeit-Verlauf (8 Wochen)</h2>
+              <p style="margin:2px 0 0; font-size:12px; color:var(--text-muted);">
+                4 Wochen zurück bis 4 Wochen in die Zukunft · Balken antippen für Tagesdetails
+              </p>
+            </div>
+            <div class="row-wrap" style="font-size:12px; color:#475569; font-weight:600;">
+              <span><span class="legend-dot" style="background:#4f46e5;"></span>Heute</span>
+              <span><span class="legend-dot" style="background:#38bdf8;"></span>Mo–Fr</span>
+              <span><span class="legend-dot" style="background:#34d399;"></span>Sa–So</span>
+            </div>
+          </div>
+
+          <div class="chart-wrap">
+            <svg id="playtimeSvg" class="chart-svg" viewBox="0 0 840 240" role="img" aria-label="8-Wochen Spielzeit-Graph"></svg>
+            <div id="chartTooltip" class="chart-tooltip"></div>
+          </div>
+        </div>
+
+        <!-- Hinweis im Lesemodus -->
+        <div id="viewerEntryNotice" class="card row-between hidden" style="flex-wrap:wrap;">
+          <div>
+            <div style="font-weight:700; font-size:15px;">Lesemodus aktiv</div>
+            <div style="font-size:13px; color:var(--text-muted);">Zum Eintragen von Noten oder Bonus-Minuten bitte den Admin-Modus freischalten.</div>
+          </div>
+          <button type="button" id="viewerUnlockBtn" class="btn btn-primary">Admin freischalten</button>
+        </div>
+
+        <!-- Admin-Eingabekarte -->
+        <div id="adminEntryCard" class="card stack-md hidden">
+          <div class="row-between" style="flex-wrap:wrap;">
+            <div>
+              <h2 style="margin:0; font-size:17px; font-weight:800;">Neuer Eintrag</h2>
+              <p style="margin:2px 0 0; font-size:12px; color:var(--text-muted);">Änderungen werden sofort berechnet und gespeichert.</p>
+            </div>
+            <div class="segmented">
+              <button type="button" id="entryTabGradeBtn" class="segmented-btn active">Schulnote eintragen</button>
+              <button type="button" id="entryTabBonusBtn" class="segmented-btn">Bonus / Abzug</button>
+            </div>
+          </div>
+
+          <!-- Formular 1: Schulnote -->
+          <form id="gradeForm" onsubmit="return false;" class="stack-md">
+            <div class="form-grid-3">
+              <div>
+                <label for="gradeDate" class="field-label">Datum</label>
+                <input type="date" id="gradeDate" class="input" required>
+              </div>
+              <div>
+                <label for="gradeSubject" class="field-label">Fach</label>
+                <select id="gradeSubject" class="select" required>
+                  <optgroup id="optgroupMain" label="Hauptfächer (±4 Min./Punkt)">
+                    <option value="Deutsch">Deutsch (Hauptfach)</option>
+                    <option value="Englisch">Englisch (Hauptfach)</option>
+                    <option value="Mathe">Mathe (Hauptfach)</option>
+                    <option value="Französisch">Französisch (Hauptfach)</option>
+                  </optgroup>
+                  <optgroup id="optgroupSide" label="Nebenfächer (±2 Min./Punkt)">
+                    <option value="Ethik">Ethik (Nebenfach)</option>
+                    <option value="Musik">Musik (Nebenfach)</option>
+                    <option value="Gesch / PB">Gesch / PB (Nebenfach)</option>
+                    <option value="IKM">IKM (Nebenfach)</option>
+                    <option value="Kunst">Kunst (Nebenfach)</option>
+                    <option value="Englisch-ER">Englisch-ER (Nebenfach)</option>
+                    <option value="Geographie">Geographie (Nebenfach)</option>
+                    <option value="Biologie">Biologie (Nebenfach)</option>
+                    <option value="Physik">Physik (Nebenfach)</option>
+                    <option value="Sport">Sport (Nebenfach)</option>
+                  </optgroup>
+                </select>
+              </div>
+              <div>
+                <label for="gradeType" class="field-label">Art der Prüfung</label>
+                <select id="gradeType" class="select" required>
+                  <option value="Klassenarbeit">Klassenarbeit (4 Wochen)</option>
+                  <option value="Test">Test (1 Woche)</option>
+                  <option value="LEK">LEK (1 Woche)</option>
+                  <option value="Projekt">Projekt (1 Woche)</option>
+                  <option value="Sonstige">Sonstige (1 Woche)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="points-layout">
+              <div>
+                <label for="gradePoints" class="field-label">Note (Punkte 0–15)</label>
+                <div style="position:relative;">
+                  <input type="number" id="gradePoints" class="input" min="0" max="15" step="1" value="10" required style="font-size:18px; font-weight:800; padding-right:86px;">
+                  <span id="gradeNoteBadge" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:#e2e8f0; color:#334155; font-size:12px; font-weight:700; padding:3px 8px; border-radius:8px;">Note 2-</span>
+                </div>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:6px;">10 Punkte (2-) = neutral (±0 Min.)</div>
+              </div>
+
+              <div class="agenda-box">
+                <div style="font-size:12px; font-weight:700; color:#475569; margin-bottom:8px;">Punkte-Agenda (antippen zum Übernehmen)</div>
+                <div id="pointsAgendaGrid" class="agenda-grid"></div>
+              </div>
+            </div>
+
+            <div id="gradePreviewBanner" class="preview-banner">
+              <div id="gradePreviewBadge" class="preview-badge">±0m</div>
+              <div id="gradePreviewText"></div>
+            </div>
+
+            <div>
+              <button type="submit" id="saveGradeBtn" class="btn btn-primary">Absenden</button>
+            </div>
+          </form>
+
+          <!-- Formular 2: Bonus / Abzug -->
+          <form id="bonusForm" onsubmit="return false;" class="stack-md hidden">
+            <div class="form-grid-3">
+              <div>
+                <label for="bonusDate" class="field-label">Startdatum</label>
+                <input type="date" id="bonusDate" class="input" required>
+              </div>
+              <div>
+                <label for="bonusMinutes" class="field-label">Minuten pro Tag (+ / -)</label>
+                <input type="number" id="bonusMinutes" class="input" value="15" step="1" required style="font-weight:700;">
+                <div class="row-wrap" style="margin-top:8px;">
+                  <button type="button" class="quick-chip neg" data-bmin="-15">-15</button>
+                  <button type="button" class="quick-chip neg" data-bmin="-10">-10</button>
+                  <button type="button" class="quick-chip neg" data-bmin="-5">-5</button>
+                  <button type="button" class="quick-chip pos" data-bmin="5">+5</button>
+                  <button type="button" class="quick-chip pos" data-bmin="10">+10</button>
+                  <button type="button" class="quick-chip pos" data-bmin="15">+15</button>
+                  <button type="button" class="quick-chip pos" data-bmin="30">+30</button>
+                </div>
+              </div>
+              <div>
+                <label for="bonusDuration" class="field-label">Dauer (Tage)</label>
+                <input type="number" id="bonusDuration" class="input" value="1" min="1" max="60" step="1" required style="font-weight:700;">
+                <div class="row-wrap" style="margin-top:8px;">
+                  <button type="button" class="quick-chip" data-bdays="1">1 Tag</button>
+                  <button type="button" class="quick-chip" data-bdays="3">3 Tage</button>
+                  <button type="button" class="quick-chip" data-bdays="7">7 Tage</button>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label for="bonusReason" class="field-label">Grund (optional)</label>
+              <input type="text" id="bonusReason" class="input" placeholder="z. B. Zimmer aufgeräumt, Extra-Bonus">
+            </div>
+
+            <div id="bonusPreviewBanner" class="preview-banner pos">
+              <div id="bonusPreviewBadge" class="preview-badge">+15m</div>
+              <div id="bonusPreviewText"></div>
+            </div>
+
+            <div>
+              <button type="submit" id="saveBonusBtn" class="btn btn-primary">Absenden</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ========== ANSICHT 2: NOTEN & BONI ========== -->
+      <section id="historyView" class="stack-md hidden">
+        <div class="row-between" style="flex-wrap:wrap;">
+          <div>
+            <h2 style="margin:0; font-size:20px; font-weight:800;">Noten &amp; Boni</h2>
+            <p style="margin:2px 0 0; font-size:13px; color:var(--text-muted);">Chronologische Übersicht (neueste Einträge zuerst).</p>
+          </div>
+        </div>
+
+        <div id="emptyHistoryState" class="card hidden" style="text-align:center; padding:38px 20px;">
+          <div style="font-size:16px; font-weight:700; color:#334155;">Noch keine Einträge vorhanden</div>
+          <p style="margin:6px 0 0; font-size:13px; color:var(--text-muted);">
+            Sobald Schulnoten oder Bonus-Minuten eingetragen werden, erscheinen sie hier übersichtlich.
+          </p>
+        </div>
+
+        <div id="historyTableWrap" class="table-wrap hidden">
+          <table>
+            <thead>
+              <tr>
+                <th>Datum</th>
+                <th>Fach / Grund</th>
+                <th>Art</th>
+                <th>Note / Wert</th>
+                <th>Auswirkung</th>
+                <th>Gültig bis &amp; Status</th>
+                <th id="historyActionCol" class="hidden" style="text-align:right;">Aktion</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ================= MODAL: ADMIN FREISCHALTEN ================= -->
+  <div id="adminUnlockModal" class="modal-backdrop hidden">
+    <div class="modal-card stack-md">
+      <div class="row-between">
+        <h3 style="margin:0; font-size:18px; font-weight:800;">Admin freischalten</h3>
+        <button type="button" id="closeAdminModalBtn" class="btn btn-icon" style="padding:6px 10px;">✕</button>
+      </div>
+      <p style="margin:0; font-size:13px; color:var(--text-muted);">
+        Bitte das Admin-Passwort eingeben, um Noten, Boni und Einstellungen zu bearbeiten.
+      </p>
+      <form id="adminUnlockForm" onsubmit="return false;" class="stack-sm">
+        <input type="password" id="adminUnlockPassword" class="input" placeholder="Admin-Passwort" required>
+        <div id="adminUnlockError" class="alert-box alert-error hidden"></div>
+        <div class="row" style="justify-content:flex-end; margin-top:6px;">
+          <button type="button" id="cancelAdminModalBtn" class="btn btn-secondary">Abbrechen</button>
+          <button type="submit" class="btn btn-primary">Freischalten</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ADMIN-EINSTELLUNGEN ================= -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-card stack-md">
+      <div class="row-between">
+        <h3 style="margin:0; font-size:18px; font-weight:800;">Admin-Einstellungen</h3>
+        <button type="button" id="closeSettingsModalBtn" class="btn btn-icon" style="padding:6px 10px;">✕</button>
+      </div>
+
+      <form id="settingsForm" onsubmit="return false;" class="stack-md">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div>
+            <label for="settingMainMin" class="field-label">Min./Pkt. Hauptfach</label>
+            <input type="number" id="settingMainMin" class="input" min="1" max="15" step="1" required>
+          </div>
+          <div>
+            <label for="settingSideMin" class="field-label">Min./Pkt. Nebenfach</label>
+            <input type="number" id="settingSideMin" class="input" min="1" max="15" step="1" required>
+          </div>
+        </div>
+
+        <div>
+          <label for="settingSyncUrl" class="field-label">Sync-URL (Server-Modus)</label>
+          <input type="text" id="settingSyncUrl" class="input" placeholder="./api.php">
+        </div>
+
+        <div class="alert-box" style="background:var(--bg); border:1px solid var(--border); color:#475569; font-size:12px;">
+          <strong>Feste Spielzeit-Regeln:</strong><br>
+          Mo–Fr: 30 Min. Basis (Min. 15 / Max. 75 Min.)<br>
+          Sa–So: 90 Min. Basis (Min. 15 / Max. 135 Min.)<br>
+          Neutral: 10 Punkte (2-) · Klassenarbeit: 28 Tage · Sonstige: 7 Tage
+        </div>
+
+        <div class="row-wrap" style="padding-top:6px; border-top:1px solid var(--border);">
+          <button type="button" id="exportJsonBtn" class="btn btn-secondary" style="font-size:12px; padding:8px 12px;">JSON Export</button>
+          <label class="btn btn-secondary" style="font-size:12px; padding:8px 12px; cursor:pointer;">
+            JSON Import
+            <input type="file" id="importJsonInput" accept="application/json" class="hidden">
+          </label>
+        </div>
+
+        <div class="row" style="justify-content:flex-end;">
+          <button type="button" id="cancelSettingsModalBtn" class="btn btn-secondary">Abbrechen</button>
+          <button type="submit" class="btn btn-primary">Speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: LÖSCHEN BESTÄTIGEN ================= -->
+  <div id="deleteModal" class="modal-backdrop hidden">
+    <div class="modal-card stack-md" style="max-width:380px;">
+      <h3 style="margin:0; font-size:18px; font-weight:800;">Eintrag löschen?</h3>
+      <p id="deleteModalText" style="margin:0; font-size:14px; color:#475569;"></p>
+      <div class="row" style="justify-content:flex-end;">
+        <button type="button" id="cancelDeleteBtn" class="btn btn-secondary">Abbrechen</button>
+        <button type="button" id="confirmDeleteBtn" class="btn btn-danger">Löschen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TOAST ================= -->
+  <div id="toast" class="toast"></div>
+
+  <!-- ================= APPLICATION LOGIC (PLAIN VANILLA JS) ================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================
+      // 1. KONSTANTEN & REGELN
+      // =========================================================
+      var MAIN_SUBJECTS = { 'Deutsch': true, 'Englisch': true, 'Mathe': true, 'Französisch': true };
+      var POINTS_TO_GRADE = {
+        15: '1+', 14: '1', 13: '1-',
+        12: '2+', 11: '2', 10: '2-',
+        9: '3+', 8: '3', 7: '3-',
+        6: '4+', 5: '4', 4: '4-',
+        3: '5+', 2: '5', 1: '5-',
+        0: '6'
+      };
+
+      var MIN_PLAYTIME = 15;
+      var BASE_WEEKDAY = 30;
+      var MAX_WEEKDAY = 75;
+      var BASE_WEEKEND = 90;
+      var MAX_WEEKEND = 135;
+
+      var DEFAULT_SETTINGS = { mainMinPerPoint: 4, sideMinPerPoint: 2 };
+      var KEY_AUTH_PASS = 'spielzeit_auth_pass_v3';
+      var KEY_SYNC_URL = 'spielzeit_sync_url_v3';
+      var KEY_LOCAL_DATA = 'spielzeit_local_data_v3';
+
+      // Automatische Erkennung des lokalen Demo-Modus
+      var isLocalMode = (function () {
+        try {
+          var p = window.location.protocol;
+          var h = window.location.hostname || '';
+          return p === 'file:' || p === 'about:' || p === 'blob:' || p === 'data:' || h === '' || h.indexOf('googleusercontent') !== -1;
+        } catch (_) {
+          return true;
+        }
+      })();
+
+      // Dynamisches PWA-Manifest (sicher in try/catch)
+      try {
+        var manifest = {
+          name: 'Spielzeit-Rechner',
+          short_name: 'Spielzeit',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#f8fafc',
+          theme_color: '#4f46e5'
+        };
+        var blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        var link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (_) {}
+
+      // =========================================================
+      // 2. ZUSTAND
+      // =========================================================
+      var entries = [];
+      var settings = { mainMinPerPoint: 4, sideMinPerPoint: 2 };
+      var syncUrl = './api.php';
+      var authPassword = '';
+      var userRole = null; // 'admin' | 'viewer' | null
+      var rememberSession = true;
+      var selectedChartDate = null;
+      var pendingDeleteId = null;
+
+      // =========================================================
+      // 3. STORAGE-HELFER (IMMER IN TRY/CATCH)
+      // =========================================================
+      function safeGetItem(key) {
+        try { return window.localStorage.getItem(key); } catch (_) { return null; }
+      }
+      function safeSetItem(key, val) {
+        try { window.localStorage.setItem(key, val); } catch (_) {}
+      }
+      function safeRemoveItem(key) {
+        try { window.localStorage.removeItem(key); } catch (_) {}
+      }
+
+      // =========================================================
+      // 4. DATUMS-HELFER (UTC-SICHER)
+      // =========================================================
+      function getTodayStr() {
+        var now = new Date();
+        var y = now.getFullYear();
+        var m = String(now.getMonth() + 1).padStart(2, '0');
+        var d = String(now.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+      }
+
+      function dateStrToUtcDay(dateStr) {
+        var parts = dateStr.split('-');
+        return Math.floor(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])) / 86400000);
+      }
+
+      function addDays(dateStr, days) {
+        var parts = dateStr.split('-');
+        var dt = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]) + days));
+        return dt.getUTCFullYear() + '-' + String(dt.getUTCMonth() + 1).padStart(2, '0') + '-' + String(dt.getUTCDate()).padStart(2, '0');
+      }
+
+      function isWeekend(dateStr) {
+        var parts = dateStr.split('-');
+        var day = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))).getUTCDay();
+        return day === 0 || day === 6;
+      }
+
+      function formatDateDE(dateStr) {
+        var parts = dateStr.split('-');
+        return parts[2] + '.' + parts[1] + '.' + parts[0];
+      }
+
+      function formatDateLongDE(dateStr) {
+        var parts = dateStr.split('-');
+        var dt = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])));
+        var weekdays = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+        var months = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+        return weekdays[dt.getUTCDay()] + ', ' + dt.getUTCDate() + '. ' + months[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear();
+      }
+
+      function formatWeekdayShortDE(dateStr) {
+        var parts = dateStr.split('-');
+        var dt = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])));
+        return ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][dt.getUTCDay()];
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // =========================================================
+      // 5. DATEN-NORMALISIERUNG & BERECHNUNGSLOGIK
+      // =========================================================
+      function normalizeData(raw) {
+        if (Array.isArray(raw)) {
+          return {
+            entries: raw.map(function (item) {
+              return item.kind ? item : Object.assign({ kind: 'grade' }, item);
+            }),
+            settings: { mainMinPerPoint: DEFAULT_SETTINGS.mainMinPerPoint, sideMinPerPoint: DEFAULT_SETTINGS.sideMinPerPoint }
+          };
+        }
+        var obj = (raw && typeof raw === 'object') ? raw : {};
+        var s = (obj.settings && typeof obj.settings === 'object') ? obj.settings : {};
+        var mainVal = Number(s.mainMinPerPoint != null ? s.mainMinPerPoint : s.mainMinutesPerPoint);
+        var sideVal = Number(s.sideMinPerPoint != null ? s.sideMinPerPoint : s.subMinutesPerPoint);
+
+        var normSettings = {
+          mainMinPerPoint: isFinite(mainVal) && mainVal >= 1 ? Math.min(15, Math.round(mainVal)) : DEFAULT_SETTINGS.mainMinPerPoint,
+          sideMinPerPoint: isFinite(sideVal) && sideVal >= 1 ? Math.min(15, Math.round(sideVal)) : DEFAULT_SETTINGS.sideMinPerPoint
+        };
+
+        var normEntries = [];
+        if (Array.isArray(obj.entries)) {
+          normEntries = obj.entries;
+        } else {
+          if (Array.isArray(obj.grades)) {
+            obj.grades.forEach(function (g) {
+              normEntries.push(Object.assign({ kind: 'grade' }, g));
+            });
+          }
+          if (Array.isArray(obj.bonuses)) {
+            obj.bonuses.forEach(function (b) {
+              normEntries.push(Object.assign({ kind: 'bonus' }, b));
+            });
+          }
+        }
+        return { entries: normEntries, settings: normSettings };
+      }
+
+      function getGradeImpact(subject, type, points) {
+        var isMain = !!MAIN_SUBJECTS[subject];
+        var factor = isMain ? settings.mainMinPerPoint : settings.sideMinPerPoint;
+        var delta = (Number(points) - 10) * factor;
+        var durationDays = type === 'Klassenarbeit' ? 28 : 7;
+        return { isMain: isMain, factor: factor, delta: delta, durationDays: durationDays };
+      }
+
+      function getEntryMeta(entry) {
+        if (entry.kind === 'bonus') {
+          return {
+            delta: parseInt(entry.minutes, 10) || 0,
+            durationDays: Math.max(1, parseInt(entry.durationDays, 10) || 1),
+            isMain: false
+          };
+        }
+        return getGradeImpact(entry.subject, entry.type, entry.points);
+      }
+
+      function calculateDay(dateStr) {
+        var targetDay = dateStrToUtcDay(dateStr);
+        var weekend = isWeekend(dateStr);
+        var base = weekend ? BASE_WEEKEND : BASE_WEEKDAY;
+        var maxLimit = weekend ? MAX_WEEKEND : MAX_WEEKDAY;
+        var totalDelta = 0;
+        var active = [];
+
+        for (var i = 0; i < entries.length; i++) {
+          var e = entries[i];
+          var meta = getEntryMeta(e);
+          var startDay = dateStrToUtcDay(e.date);
+          var diff = targetDay - startDay;
+          if (diff >= 0 && diff < meta.durationDays) {
+            totalDelta += meta.delta;
+            active.push({
+              entry: e,
+              delta: meta.delta,
+              durationDays: meta.durationDays,
+              remainingDays: meta.durationDays - diff,
+              endDate: addDays(e.date, meta.durationDays - 1)
+            });
+          }
+        }
+
+        var raw = base + totalDelta;
+        var finalMinutes = Math.min(maxLimit, Math.max(MIN_PLAYTIME, raw));
+        var cap = raw < MIN_PLAYTIME ? 'min' : (raw > maxLimit ? 'max' : null);
+
+        return {
+          dateStr: dateStr,
+          weekend: weekend,
+          base: base,
+          maxLimit: maxLimit,
+          totalDelta: totalDelta,
+          raw: raw,
+          finalMinutes: finalMinutes,
+          cap: cap,
+          active: active
+        };
+      }
+
+      // =========================================================
+      // 6. API & LOKALE SPEICHERUNG
+      // =========================================================
+      function loadLocalPayload() {
+        var raw = safeGetItem(KEY_LOCAL_DATA);
+        if (!raw) return { entries: [], settings: { mainMinPerPoint: 4, sideMinPerPoint: 2 } };
+        try {
+          return normalizeData(JSON.parse(raw));
+        } catch (_) {
+          return { entries: [], settings: { mainMinPerPoint: 4, sideMinPerPoint: 2 } };
+        }
+      }
+
+      function saveLocalPayload(payload) {
+        safeSetItem(KEY_LOCAL_DATA, JSON.stringify(payload));
+      }
+
+      function apiFetchData(password) {
+        if (isLocalMode) {
+          return new Promise(function (resolve, reject) {
+            if (password === 'admin') {
+              resolve({ role: 'admin', payload: loadLocalPayload() });
+            } else if (password === 'gast') {
+              resolve({ role: 'viewer', payload: loadLocalPayload() });
+            } else {
+              var err = new Error('Falsches Passwort. Im Lokalen Modus bitte "gast" oder "admin" verwenden.');
+              err.code = 'AUTH';
+              reject(err);
+            }
+          });
+        }
+
+        return fetch(syncUrl, {
+          method: 'GET',
+          headers: { 'X-Auth-Password': password },
+          cache: 'no-store'
+        }).then(function (res) {
+          if (res.status === 401) {
+            var err401 = new Error('Falsches Passwort.');
+            err401.code = 'AUTH';
+            throw err401;
+          }
+          if (!res.ok) {
+            var errHttp = new Error('Server nicht erreichbar (HTTP ' + res.status + ').');
+            errHttp.code = 'NETWORK';
+            throw errHttp;
+          }
+          var headerRole = res.headers.get('X-Auth-Role');
+          return res.json().then(function (json) {
+            var role = (headerRole === 'admin' || (json && json.role === 'admin')) ? 'admin' : 'viewer';
+            var payloadRaw = (json && !Array.isArray(json) && json.data !== undefined) ? json.data : json;
+            return { role: role, payload: normalizeData(payloadRaw) };
+          });
+        }).catch(function (err) {
+          if (err && (err.code === 'AUTH' || err.code === 'NETWORK')) throw err;
+          var netErr = new Error('Verbindung zum Server fehlgeschlagen (' + syncUrl + ').');
+          netErr.code = 'NETWORK';
+          throw netErr;
+        });
+      }
+
+      function apiSaveData(password, payload) {
+        if (isLocalMode) {
+          return new Promise(function (resolve, reject) {
+            if (password !== 'admin') {
+              reject(new Error('Admin-Rechte benötigt.'));
+              return;
+            }
+            saveLocalPayload(payload);
+            resolve(true);
+          });
+        }
+
+        return fetch(syncUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Auth-Password': password
+          },
+          body: JSON.stringify(payload)
+        }).then(function (res) {
+          if (res.status === 403 || res.status === 401) {
+            throw new Error('Admin-Rechte benötigt.');
+          }
+          if (!res.ok) {
+            throw new Error('Speichern fehlgeschlagen (HTTP ' + res.status + ').');
+          }
+          return true;
+        });
+      }
+
+      // =========================================================
+      // 7. UI-STEUERUNG & RENDERING
+      // =========================================================
+      var toastTimer = null;
+      function showToast(msg, type) {
+        var el = document.getElementById('toast');
+        el.textContent = msg;
+        el.className = 'toast show' + (type ? ' ' + type : '');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.className = 'toast';
+        }, 2800);
+      }
+
+      function enterApp(role, payload) {
+        userRole = role;
+        entries = payload.entries;
+        settings = payload.settings;
+        selectedChartDate = getTodayStr();
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('appShell').classList.remove('hidden');
+        updateRoleUI();
+        renderAll();
+      }
+
+      function logout() {
+        authPassword = '';
+        userRole = null;
+        entries = [];
+        safeRemoveItem(KEY_AUTH_PASS);
+        document.getElementById('appShell').classList.add('hidden');
+        document.getElementById('loginScreen').classList.remove('hidden');
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('loginErrorBox').classList.add('hidden');
+        document.getElementById('fallbackLocalBox').classList.add('hidden');
+        showToast('Abgemeldet');
+      }
+
+      function updateRoleUI() {
+        var isAdmin = userRole === 'admin';
+        var roleBadge = document.getElementById('roleBadge');
+        roleBadge.textContent = isAdmin ? 'Admin' : 'Lesemodus';
+        roleBadge.className = 'pill ' + (isAdmin ? 'pill-admin' : 'pill-viewer');
+
+        var sourceBadge = document.getElementById('sourceBadge');
+        sourceBadge.textContent = isLocalMode ? 'Lokal' : 'Server';
+        sourceBadge.className = 'pill ' + (isLocalMode ? 'pill-local' : 'pill-server');
+
+        var toggleBtn = document.getElementById('roleToggleBtn');
+        toggleBtn.textContent = isAdmin ? 'Admin sperren' : 'Admin freischalten';
+        toggleBtn.className = 'btn ' + (isAdmin ? 'btn-emerald' : 'btn-secondary');
+        toggleBtn.style.padding = '8px 12px';
+        toggleBtn.style.fontSize = '13px';
+
+        document.getElementById('settingsBtn').classList.toggle('hidden', !isAdmin);
+        document.getElementById('adminEntryCard').classList.toggle('hidden', !isAdmin);
+        document.getElementById('viewerEntryNotice').classList.toggle('hidden', isAdmin);
+        document.getElementById('historyActionCol').classList.toggle('hidden', !isAdmin);
+      }
+
+      function renderAll() {
+        document.getElementById('optgroupMain').label = 'Hauptfächer (±' + settings.mainMinPerPoint + ' Min./Punkt)';
+        document.getElementById('optgroupSide').label = 'Nebenfächer (±' + settings.sideMinPerPoint + ' Min./Punkt)';
+        document.getElementById('historyCountBadge').textContent = String(entries.length);
+        renderHero();
+        renderSvgChart();
+        renderHistory();
+        updateGradePreview();
+        updateBonusPreview();
+      }
+
+      function renderHero() {
+        var todayStr = getTodayStr();
+        var info = calculateDay(todayStr);
+
+        document.getElementById('todayDateLabel').textContent = formatDateLongDE(todayStr);
+        document.getElementById('todayMinutesValue').textContent = String(info.finalMinutes);
+        document.getElementById('todayDayType').textContent = info.weekend ? 'Sa–So' : 'Mo–Fr';
+        document.getElementById('todayBaseMinutes').textContent = info.base + ' Min.';
+
+        var deltaEl = document.getElementById('todayDeltaMinutes');
+        if (info.totalDelta > 0) {
+          deltaEl.textContent = '+' + info.totalDelta + ' Min.';
+          deltaEl.style.color = '#6ee7b7';
+        } else if (info.totalDelta < 0) {
+          deltaEl.textContent = info.totalDelta + ' Min.';
+          deltaEl.style.color = '#fda4af';
+        } else {
+          deltaEl.textContent = '±0 Min.';
+          deltaEl.style.color = '#fff';
+        }
+
+        var capEl = document.getElementById('todayCapNotice');
+        if (info.cap === 'min') {
+          capEl.textContent = 'Minimum von ' + MIN_PLAYTIME + ' Min. aktiv (rechnerisch ' + info.raw + ' Min.)';
+          capEl.classList.remove('hidden');
+        } else if (info.cap === 'max') {
+          capEl.textContent = 'Maximum von ' + info.maxLimit + ' Min. erreicht (rechnerisch ' + info.raw + ' Min.)';
+          capEl.classList.remove('hidden');
+        } else {
+          capEl.classList.add('hidden');
+        }
+
+        var wrap = document.getElementById('activeEntriesWrap');
+        var list = document.getElementById('activeEntriesList');
+        if (info.active.length === 0) {
+          wrap.classList.add('hidden');
+          list.innerHTML = '';
+        } else {
+          wrap.classList.remove('hidden');
+          list.innerHTML = info.active.map(function (item) {
+            var e = item.entry;
+            var sign = item.delta > 0 ? '+' + item.delta : String(item.delta);
+            var dayWord = item.remainingDays === 1 ? 'Tag' : 'Tage';
+            var title = e.kind === 'bonus'
+              ? escapeHtml(e.reason || (item.delta >= 0 ? 'Sonderbonus' : 'Abzug')) + ' <span style="opacity:0.75;">(Bonus)</span>'
+              : escapeHtml(e.subject) + ' <span style="opacity:0.75;">(' + escapeHtml(e.type) + ')</span>';
+            var sub = e.kind === 'bonus'
+              ? 'noch ' + item.remainingDays + ' ' + dayWord
+              : e.points + ' Pkt. (' + POINTS_TO_GRADE[e.points] + ') · noch ' + item.remainingDays + ' ' + dayWord;
+            return '<div class="hero-active-item">' +
+              '<div style="min-width:0;"><div style="font-weight:700;">' + title + '</div><div style="opacity:0.8;">' + sub + '</div></div>' +
+              '<span style="font-weight:800; padding:4px 8px; border-radius:8px; background:rgba(255,255,255,0.2);">' + sign + ' Min.</span>' +
+              '</div>';
+          }).join('');
+        }
+      }
+
+      // =========================================================
+      // 8. INTERAKTIVER 8-WOCHEN-SVG-GRAPH (57 TAGE)
+      // =========================================================
+      function renderSvgChart() {
+        var todayStr = getTodayStr();
+        var days = [];
+        for (var offset = -28; offset <= 28; offset++) {
+          days.push(calculateDay(addDays(todayStr, offset)));
+        }
+
+        var svg = document.getElementById('playtimeSvg');
+        var W = 840, H = 240;
+        var padL = 38, padR = 12, padT = 16, padB = 34;
+        var plotW = W - padL - padR;
+        var plotH = H - padT - padB;
+        var maxY = 140;
+        var stepX = plotW / days.length;
+        var barW = Math.max(6, stepX - 3.5);
+
+        var out = [];
+        // Horizontale Hilfslinien (0, 30, 60, 90, 120)
+        [0, 30, 60, 90, 120].forEach(function (val) {
+          var y = padT + plotH - (val / maxY) * plotH;
+          out.push('<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="#e2e8f0" stroke-width="1"/>');
+          out.push('<text x="' + (padL - 6) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="#64748b">' + val + 'm</text>');
+        });
+
+        // Balken + X-Achsen-Labels
+        days.forEach(function (d, idx) {
+          var x = padL + idx * stepX + (stepX - barW) / 2;
+          var h = Math.max(2, (d.finalMinutes / maxY) * plotH);
+          var y = padT + plotH - h;
+          var isToday = d.dateStr === todayStr;
+          var isSelected = d.dateStr === selectedChartDate;
+
+          var fill = isToday
+            ? '#4f46e5'
+            : d.weekend
+              ? (idx < 28 ? '#6ee7b7' : '#10b981')
+              : (idx < 28 ? '#7dd3fc' : '#0ea5e9');
+
+          if (isToday) {
+            out.push('<rect x="' + (padL + idx * stepX).toFixed(1) + '" y="' + padT + '" width="' + stepX.toFixed(1) + '" height="' + plotH + '" fill="#eef2ff" rx="4"/>');
+          }
+
+          out.push(
+            '<rect class="chart-bar" data-date="' + d.dateStr + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) +
+            '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + fill + '"' +
+            (isSelected ? ' stroke="#0f172a" stroke-width="2"' : '') + '/>'
+          );
+
+          if (idx % 7 === 0) {
+            var lbl = isToday ? 'Heute' : d.dateStr.slice(8, 10) + '.' + d.dateStr.slice(5, 7) + '.';
+            out.push(
+              '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" font-weight="' +
+              (isToday ? '800' : '500') + '" fill="' + (isToday ? '#4f46e5' : '#64748b') + '">' + lbl + '</text>'
+            );
+          }
+        });
+
+        svg.innerHTML = out.join('');
+        renderChartTooltip(selectedChartDate || todayStr);
+      }
+
+      function renderChartTooltip(dateStr) {
+        var info = calculateDay(dateStr);
+        var todayStr = getTodayStr();
+        var deltaText = info.totalDelta > 0 ? '+' + info.totalDelta + ' Min.' : info.totalDelta + ' Min.';
+        var capInfo = info.cap === 'min' ? ' · Minimum aktiv' : (info.cap === 'max' ? ' · Maximum aktiv' : '');
+        var activeText = info.active.length === 0
+          ? '<span style="color:var(--text-muted);">Keine aktiven Noten oder Boni an diesem Tag.</span>'
+          : info.active.map(function (a) {
+              var e = a.entry;
+              var sign = a.delta > 0 ? '+' + a.delta : String(a.delta);
+              var name = e.kind === 'bonus' ? escapeHtml(e.reason || 'Bonus/Abzug') : escapeHtml(e.subject) + ' (' + e.points + ' Pkt.)';
+              return '<span style="display:inline-block; margin-right:8px; font-weight:600;">' + name + ': ' + sign + 'm</span>';
+            }).join('');
+
+        document.getElementById('chartTooltip').innerHTML =
+          '<div class="row-between" style="flex-wrap:wrap; margin-bottom:4px;">' +
+          '<strong>' + (dateStr === todayStr ? 'HEUTE · ' : '') + formatWeekdayShortDE(dateStr) + ', ' + formatDateDE(dateStr) + '</strong>' +
+          '<strong style="color:var(--indigo); font-size:15px;">' + info.finalMinutes + ' Min.</strong>' +
+          '</div>' +
+          '<div style="font-size:12px; color:#475569; margin-bottom:4px;">Basis (' + (info.weekend ? 'Sa–So' : 'Mo–Fr') + '): ' + info.base + ' Min. · Änderungen: ' + deltaText + capInfo + '</div>' +
+          '<div style="font-size:12px;">' + activeText + '</div>';
+      }
+
+      // =========================================================
+      // 9. VERLAUFSTABELLE (NOTEN & BONI)
+      // =========================================================
+      function renderHistory() {
+        var emptyEl = document.getElementById('emptyHistoryState');
+        var wrapEl = document.getElementById('historyTableWrap');
+        var tbody = document.getElementById('historyTableBody');
+        var isAdmin = userRole === 'admin';
+
+        if (entries.length === 0) {
+          emptyEl.classList.remove('hidden');
+          wrapEl.classList.add('hidden');
+          tbody.innerHTML = '';
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+        wrapEl.classList.remove('hidden');
+
+        var sorted = entries.slice().sort(function (a, b) {
+          return b.date.localeCompare(a.date);
+        });
+        var todayDay = dateStrToUtcDay(getTodayStr());
+
+        tbody.innerHTML = sorted.map(function (e) {
+          var meta = getEntryMeta(e);
+          var startDay = dateStrToUtcDay(e.date);
+          var endDay = startDay + meta.durationDays - 1;
+          var endDateStr = addDays(e.date, meta.durationDays - 1);
+
+          var statusHtml = todayDay < startDay
+            ? '<span class="status-badge status-planned">Geplant</span>'
+            : (todayDay <= endDay
+              ? '<span class="status-badge status-active">Aktiv (' + (endDay - todayDay + 1) + ' T.)</span>'
+              : '<span class="status-badge status-expired">Abgelaufen</span>');
+
+          var subjectCell = e.kind === 'bonus'
+            ? '<strong>' + escapeHtml(e.reason || (meta.delta >= 0 ? 'Sonderbonus' : 'Abzug')) + '</strong> <span class="pill" style="background:var(--amber-soft); color:var(--amber);">Bonus</span>'
+            : '<strong>' + escapeHtml(e.subject) + '</strong>' + (meta.isMain ? ' <span class="pill pill-server">HF</span>' : '');
+
+          var typeCell = e.kind === 'bonus' ? (meta.delta >= 0 ? 'Bonus' : 'Abzug') : escapeHtml(e.type);
+          var valCell = e.kind === 'bonus'
+            ? '<strong>' + (meta.delta > 0 ? '+' : '') + meta.delta + ' Min.</strong>'
+            : '<strong>' + e.points + ' Pkt.</strong> (' + POINTS_TO_GRADE[e.points] + ')';
+
+          var deltaColor = meta.delta > 0 ? 'var(--emerald)' : (meta.delta < 0 ? 'var(--rose)' : 'var(--text-muted)');
+          var deltaText = meta.delta > 0 ? '+' + meta.delta + ' Min./Tag' : (meta.delta < 0 ? meta.delta + ' Min./Tag' : '±0 Min./Tag');
+
+          var actionCell = isAdmin
+            ? '<td style="text-align:right;"><button type="button" class="btn btn-secondary delete-entry-btn" data-id="' + escapeHtml(e.id) + '" style="padding:6px 10px; font-size:12px; color:var(--rose);">Löschen</button></td>'
+            : '';
+
+          return '<tr>' +
+            '<td>' + formatDateDE(e.date) + '</td>' +
+            '<td>' + subjectCell + '</td>' +
+            '<td>' + typeCell + '</td>' +
+            '<td>' + valCell + '</td>' +
+            '<td style="font-weight:700; color:' + deltaColor + ';">' + deltaText + '</td>' +
+            '<td><div>' + statusHtml + '</div><div style="font-size:11px; color:var(--text-muted); margin-top:2px;">bis ' + formatDateDE(endDateStr) + ' (' + meta.durationDays + ' T.)</div></td>' +
+            actionCell +
+            '</tr>';
+        }).join('');
+      }
+
+      // =========================================================
+      // 10. FORMULAR-VORSCHAUEN & PUNKTE-AGENDA
+      // =========================================================
+      function renderPointsAgenda() {
+        var val = parseInt(document.getElementById('gradePoints').value, 10);
+        var html = [];
+        for (var p = 15; p >= 0; p--) {
+          var cls = 'agenda-btn' + (p === val ? ' selected' : (p === 10 ? ' neutral' : ''));
+          html.push('<button type="button" class="' + cls + '" data-points="' + p + '"><strong>' + p + '</strong><span>' + POINTS_TO_GRADE[p] + '</span></button>');
+        }
+        document.getElementById('pointsAgendaGrid').innerHTML = html.join('');
+      }
+
+      function updateGradePreview() {
+        var dateVal = document.getElementById('gradeDate').value || getTodayStr();
+        var subject = document.getElementById('gradeSubject').value;
+        var type = document.getElementById('gradeType').value;
+        var pts = parseInt(document.getElementById('gradePoints').value, 10);
+        if (isNaN(pts)) pts = 10;
+        pts = Math.max(0, Math.min(15, pts));
+
+        document.getElementById('gradeNoteBadge').textContent = 'Note ' + POINTS_TO_GRADE[pts];
+        var imp = getGradeImpact(subject, type, pts);
+        var endStr = addDays(dateVal, imp.durationDays - 1);
+
+        var banner = document.getElementById('gradePreviewBanner');
+        var badge = document.getElementById('gradePreviewBadge');
+        var text = document.getElementById('gradePreviewText');
+
+        if (imp.delta > 0) {
+          banner.className = 'preview-banner pos';
+          badge.textContent = '+' + imp.delta + 'm';
+          text.innerHTML = '<strong>+' + imp.delta + ' Min./Tag</strong> für ' + imp.durationDays + ' Tage (' + (imp.isMain ? 'Hauptfach' : 'Nebenfach') + '), gültig ab ' + formatDateDE(dateVal) + ' bis ' + formatDateDE(endStr) + '.';
+        } else if (imp.delta < 0) {
+          banner.className = 'preview-banner neg';
+          badge.textContent = imp.delta + 'm';
+          text.innerHTML = '<strong>' + imp.delta + ' Min./Tag</strong> für ' + imp.durationDays + ' Tage (' + (imp.isMain ? 'Hauptfach' : 'Nebenfach') + '), gültig ab ' + formatDateDE(dateVal) + ' bis ' + formatDateDE(endStr) + '.';
+        } else {
+          banner.className = 'preview-banner';
+          badge.textContent = '±0m';
+          text.innerHTML = '<strong>Keine Auswirkung (±0 Min./Tag)</strong> bei 10 Punkten (Note 2-).';
+        }
+        renderPointsAgenda();
+      }
+
+      function updateBonusPreview() {
+        var dateVal = document.getElementById('bonusDate').value || getTodayStr();
+        var mins = parseInt(document.getElementById('bonusMinutes').value, 10) || 0;
+        var days = Math.max(1, parseInt(document.getElementById('bonusDuration').value, 10) || 1);
+        var endStr = addDays(dateVal, days - 1);
+
+        var banner = document.getElementById('bonusPreviewBanner');
+        var badge = document.getElementById('bonusPreviewBadge');
+        var text = document.getElementById('bonusPreviewText');
+
+        if (mins > 0) {
+          banner.className = 'preview-banner pos';
+          badge.textContent = '+' + mins + 'm';
+          text.innerHTML = '<strong>+' + mins + ' Min./Tag</strong> für ' + days + (days === 1 ? ' Tag' : ' Tage') + ', gültig bis ' + formatDateDE(endStr) + '.';
+        } else if (mins < 0) {
+          banner.className = 'preview-banner neg';
+          badge.textContent = mins + 'm';
+          text.innerHTML = '<strong>' + mins + ' Min./Tag</strong> für ' + days + (days === 1 ? ' Tag' : ' Tage') + ', gültig bis ' + formatDateDE(endStr) + '.';
+        } else {
+          banner.className = 'preview-banner';
+          badge.textContent = '±0m';
+          text.textContent = 'Bitte einen Wert ungleich 0 eingeben.';
+        }
+      }
+
+      // =========================================================
+      // 11. EVENT-LISTENER
+      // =========================================================
+      function bindEvents() {
+        // Login
+        document.getElementById('loginForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var pwd = document.getElementById('loginPassword').value.trim();
+          rememberSession = document.getElementById('rememberMeCheckbox').checked;
+          var errBox = document.getElementById('loginErrorBox');
+          var fallbackBox = document.getElementById('fallbackLocalBox');
+          var btnText = document.getElementById('loginSubmitText');
+
+          errBox.classList.add('hidden');
+          fallbackBox.classList.add('hidden');
+          btnText.textContent = 'Prüfe...';
+
+          apiFetchData(pwd).then(function (res) {
+            authPassword = pwd;
+            if (rememberSession) safeSetItem(KEY_AUTH_PASS, pwd);
+            else safeRemoveItem(KEY_AUTH_PASS);
+            enterApp(res.role, res.payload);
+            showToast(res.role === 'admin' ? 'Als Admin angemeldet' : 'Im Lesemodus angemeldet', 'success');
+          }).catch(function (err) {
+            errBox.textContent = err.message || 'Anmeldung fehlgeschlagen.';
+            errBox.classList.remove('hidden');
+            if (!isLocalMode && err.code === 'NETWORK') {
+              fallbackBox.classList.remove('hidden');
+            }
+          }).finally(function () {
+            btnText.textContent = 'Anmelden';
+          });
+        });
+
+        // Fallback auf Lokalen Modus bei Server-404/Offline
+        document.getElementById('switchLocalModeBtn').addEventListener('click', function () {
+          isLocalMode = true;
+          document.getElementById('demoModeBanner').classList.remove('hidden');
+          document.getElementById('loginErrorBox').classList.add('hidden');
+          document.getElementById('fallbackLocalBox').classList.add('hidden');
+          showToast('Lokaler Modus aktiviert (gast / admin)', 'success');
+        });
+
+        // Navigation
+        document.getElementById('tabDashboardBtn').addEventListener('click', function () {
+          document.getElementById('dashboardView').classList.remove('hidden');
+          document.getElementById('historyView').classList.add('hidden');
+          document.getElementById('tabDashboardBtn').classList.add('active');
+          document.getElementById('tabHistoryBtn').classList.remove('active');
+        });
+        document.getElementById('tabHistoryBtn').addEventListener('click', function () {
+          document.getElementById('dashboardView').classList.add('hidden');
+          document.getElementById('historyView').classList.remove('hidden');
+          document.getElementById('tabDashboardBtn').classList.remove('active');
+          document.getElementById('tabHistoryBtn').classList.add('active');
+        });
+
+        // SVG-Chart Interaktion (Klick & Hover)
+        var svgEl = document.getElementById('playtimeSvg');
+        function handleChartSelect(ev) {
+          var target = ev.target;
+          if (target && target.dataset && target.dataset.date) {
+            selectedChartDate = target.dataset.date;
+            renderSvgChart();
+          }
+        }
+        svgEl.addEventListener('click', handleChartSelect);
+        svgEl.addEventListener('mouseover', function (ev) {
+          var target = ev.target;
+          if (target && target.dataset && target.dataset.date) {
+            renderChartTooltip(target.dataset.date);
+          }
+        });
+
+        // Admin-Modus sperren / freischalten
+        function openAdminModal() {
+          document.getElementById('adminUnlockPassword').value = '';
+          document.getElementById('adminUnlockError').classList.add('hidden');
+          document.getElementById('adminUnlockModal').classList.remove('hidden');
+          setTimeout(function () { document.getElementById('adminUnlockPassword').focus(); }, 40);
+        }
+        function closeAdminModal() {
+          document.getElementById('adminUnlockModal').classList.add('hidden');
+        }
+
+        document.getElementById('roleToggleBtn').addEventListener('click', function () {
+          if (userRole === 'admin') {
+            userRole = 'viewer';
+            updateRoleUI();
+            renderHistory();
+            showToast('Admin-Modus gesperrt');
+          } else {
+            openAdminModal();
+          }
+        });
+        document.getElementById('viewerUnlockBtn').addEventListener('click', openAdminModal);
+        document.getElementById('closeAdminModalBtn').addEventListener('click', closeAdminModal);
+        document.getElementById('cancelAdminModalBtn').addEventListener('click', closeAdminModal);
+
+        document.getElementById('adminUnlockForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var pwd = document.getElementById('adminUnlockPassword').value.trim();
+          var errEl = document.getElementById('adminUnlockError');
+          errEl.classList.add('hidden');
+
+          apiFetchData(pwd).then(function (res) {
+            if (res.role !== 'admin') {
+              errEl.textContent = 'Dieses Passwort hat nur Leserechte.';
+              errEl.classList.remove('hidden');
+              return;
+            }
+            authPassword = pwd;
+            if (rememberSession) safeSetItem(KEY_AUTH_PASS, pwd);
+            userRole = 'admin';
+            entries = res.payload.entries;
+            settings = res.payload.settings;
+            closeAdminModal();
+            updateRoleUI();
+            renderAll();
+            showToast('Admin-Modus freigeschaltet', 'success');
+          }).catch(function (err) {
+            errEl.textContent = err.message || 'Falsches Admin-Passwort.';
+            errEl.classList.remove('hidden');
+          });
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', logout);
+
+        // Eingabe-Tabs
+        document.getElementById('entryTabGradeBtn').addEventListener('click', function () {
+          document.getElementById('gradeForm').classList.remove('hidden');
+          document.getElementById('bonusForm').classList.add('hidden');
+          document.getElementById('entryTabGradeBtn').classList.add('active');
+          document.getElementById('entryTabBonusBtn').classList.remove('active');
+        });
+        document.getElementById('entryTabBonusBtn').addEventListener('click', function () {
+          document.getElementById('gradeForm').classList.add('hidden');
+          document.getElementById('bonusForm').classList.remove('hidden');
+          document.getElementById('entryTabGradeBtn').classList.remove('active');
+          document.getElementById('entryTabBonusBtn').classList.add('active');
+        });
+
+        // Schulnote Live-Updates
+        ['gradeDate', 'gradeSubject', 'gradeType', 'gradePoints'].forEach(function (id) {
+          document.getElementById(id).addEventListener('input', updateGradePreview);
+          document.getElementById(id).addEventListener('change', updateGradePreview);
+        });
+        document.getElementById('pointsAgendaGrid').addEventListener('click', function (e) {
+          var btn = e.target.closest('.agenda-btn');
+          if (!btn) return;
+          document.getElementById('gradePoints').value = btn.dataset.points;
+          updateGradePreview();
+        });
+
+        // Schulnote speichern
+        document.getElementById('gradeForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (userRole !== 'admin') return;
+          var date = document.getElementById('gradeDate').value;
+          var subject = document.getElementById('gradeSubject').value;
+          var type = document.getElementById('gradeType').value;
+          var points = parseInt(document.getElementById('gradePoints').value, 10);
+          if (!date || isNaN(points) || points < 0 || points > 15) {
+            showToast('Bitte gültiges Datum und Punkte (0–15) eingeben.', 'error');
+            return;
+          }
+          var newEntry = {
+            id: 'g-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+            kind: 'grade',
+            date: date,
+            subject: subject,
+            type: type,
+            points: points
+          };
+          var nextEntries = entries.concat([newEntry]);
+          apiSaveData(authPassword, { entries: nextEntries, settings: settings }).then(function () {
+            entries = nextEntries;
+            renderAll();
+            showToast('Note in ' + subject + ' (' + points + ' Pkt.) gespeichert', 'success');
+          }).catch(function (err) {
+            showToast(err.message || 'Fehler beim Speichern', 'error');
+          });
+        });
+
+        // Bonus Live-Updates & Schnellwahl
+        ['bonusDate', 'bonusMinutes', 'bonusDuration'].forEach(function (id) {
+          document.getElementById(id).addEventListener('input', updateBonusPreview);
+          document.getElementById(id).addEventListener('change', updateBonusPreview);
+        });
+        document.querySelectorAll('[data-bmin]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            document.getElementById('bonusMinutes').value = btn.dataset.bmin;
+            updateBonusPreview();
+          });
+        });
+        document.querySelectorAll('[data-bdays]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            document.getElementById('bonusDuration').value = btn.dataset.bdays;
+            updateBonusPreview();
+          });
+        });
+
+        // Bonus speichern
+        document.getElementById('bonusForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (userRole !== 'admin') return;
+          var date = document.getElementById('bonusDate').value;
+          var minutes = parseInt(document.getElementById('bonusMinutes').value, 10);
+          var durationDays = Math.max(1, parseInt(document.getElementById('bonusDuration').value, 10) || 1);
+          var reason = document.getElementById('bonusReason').value.trim();
+          if (!date || isNaN(minutes) || minutes === 0) {
+            showToast('Bitte Datum und Minuten ungleich 0 eingeben.', 'error');
+            return;
+          }
+          var newEntry = {
+            id: 'b-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+            kind: 'bonus',
+            date: date,
+            minutes: minutes,
+            durationDays: durationDays,
+            reason: reason
+          };
+          var nextEntries = entries.concat([newEntry]);
+          apiSaveData(authPassword, { entries: nextEntries, settings: settings }).then(function () {
+            entries = nextEntries;
+            document.getElementById('bonusReason').value = '';
+            renderAll();
+            showToast((minutes > 0 ? '+' : '') + minutes + ' Min. gespeichert', 'success');
+          }).catch(function (err) {
+            showToast(err.message || 'Fehler beim Speichern', 'error');
+          });
+        });
+
+        // Löschen
+        document.getElementById('historyTableBody').addEventListener('click', function (e) {
+          var btn = e.target.closest('.delete-entry-btn');
+          if (!btn || userRole !== 'admin') return;
+          var id = btn.dataset.id;
+          var found = entries.find(function (item) { return item.id === id; });
+          if (!found) return;
+          pendingDeleteId = id;
+          document.getElementById('deleteModalText').textContent = found.kind === 'bonus'
+            ? 'Soll der Eintrag "' + (found.reason || 'Bonus/Abzug') + '" vom ' + formatDateDE(found.date) + ' wirklich gelöscht werden?'
+            : 'Soll die Note in ' + found.subject + ' (' + found.points + ' Pkt. vom ' + formatDateDE(found.date) + ') wirklich gelöscht werden?';
+          document.getElementById('deleteModal').classList.remove('hidden');
+        });
+        document.getElementById('cancelDeleteBtn').addEventListener('click', function () {
+          pendingDeleteId = null;
+          document.getElementById('deleteModal').classList.add('hidden');
+        });
+        document.getElementById('confirmDeleteBtn').addEventListener('click', function () {
+          if (!pendingDeleteId) return;
+          var nextEntries = entries.filter(function (item) { return item.id !== pendingDeleteId; });
+          pendingDeleteId = null;
+          document.getElementById('deleteModal').classList.add('hidden');
+          apiSaveData(authPassword, { entries: nextEntries, settings: settings }).then(function () {
+            entries = nextEntries;
+            renderAll();
+            showToast('Eintrag gelöscht', 'success');
+          }).catch(function (err) {
+            showToast(err.message || 'Fehler beim Löschen', 'error');
+          });
+        });
+
+        // Einstellungen-Modal
+        function openSettings() {
+          document.getElementById('settingMainMin').value = settings.mainMinPerPoint;
+          document.getElementById('settingSideMin').value = settings.sideMinPerPoint;
+          document.getElementById('settingSyncUrl').value = syncUrl;
+          document.getElementById('settingsModal').classList.remove('hidden');
+        }
+        function closeSettings() {
+          document.getElementById('settingsModal').classList.add('hidden');
+        }
+        document.getElementById('settingsBtn').addEventListener('click', openSettings);
+        document.getElementById('closeSettingsModalBtn').addEventListener('click', closeSettings);
+        document.getElementById('cancelSettingsModalBtn').addEventListener('click', closeSettings);
+
+        document.getElementById('settingsForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (userRole !== 'admin') return;
+          var mainVal = Math.max(1, Math.min(15, parseInt(document.getElementById('settingMainMin').value, 10) || 4));
+          var sideVal = Math.max(1, Math.min(15, parseInt(document.getElementById('settingSideMin').value, 10) || 2));
+          var urlVal = document.getElementById('settingSyncUrl').value.trim() || './api.php';
+          syncUrl = urlVal;
+          safeSetItem(KEY_SYNC_URL, syncUrl);
+          var nextSettings = { mainMinPerPoint: mainVal, sideMinPerPoint: sideVal };
+          apiSaveData(authPassword, { entries: entries, settings: nextSettings }).then(function () {
+            settings = nextSettings;
+            closeSettings();
+            renderAll();
+            showToast('Einstellungen gespeichert', 'success');
+          }).catch(function (err) {
+            showToast(err.message || 'Fehler beim Speichern', 'error');
+          });
+        });
+
+        // JSON Export & Import
+        document.getElementById('exportJsonBtn').addEventListener('click', function () {
+          try {
+            var blob = new Blob([JSON.stringify({ entries: entries, settings: settings }, null, 2)], { type: 'application/json' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'spielzeit-backup-' + getTodayStr() + '.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('JSON-Backup heruntergeladen', 'success');
+          } catch (_) {
+            showToast('Export fehlgeschlagen', 'error');
+          }
+        });
+
+        document.getElementById('importJsonInput').addEventListener('change', function (e) {
+          var file = e.target.files && e.target.files[0];
+          if (!file || userRole !== 'admin') return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            try {
+              var imported = normalizeData(JSON.parse(String(reader.result || '{}')));
+              apiSaveData(authPassword, imported).then(function () {
+                entries = imported.entries;
+                settings = imported.settings;
+                closeSettings();
+                renderAll();
+                showToast('Backup importiert', 'success');
+              });
+            } catch (_) {
+              showToast('Ungültige JSON-Datei', 'error');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+      }
+
+      // =========================================================
+      // 12. INITIALISIERUNG
+      // =========================================================
+      function init() {
+        var savedUrl = safeGetItem(KEY_SYNC_URL);
+        if (savedUrl) syncUrl = savedUrl;
+
+        if (isLocalMode) {
+          document.getElementById('demoModeBanner').classList.remove('hidden');
+        }
+
+        var today = getTodayStr();
+        document.getElementById('gradeDate').value = today;
+        document.getElementById('bonusDate').value = today;
+        bindEvents();
+        updateGradePreview();
+        updateBonusPreview();
+
+        var savedPass = safeGetItem(KEY_AUTH_PASS);
+        if (savedPass) {
+          apiFetchData(savedPass).then(function (res) {
+            authPassword = savedPass;
+            enterApp(res.role, res.payload);
+          }).catch(function () {
+            safeRemoveItem(KEY_AUTH_PASS);
+          });
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
